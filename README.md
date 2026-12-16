@@ -79,9 +79,16 @@ About 30 scripted tasks, each with an expected end state. Tune on dev tasks, run
 - Latency and tokens per task, v1 against v2.
 - Intervals: seeded bootstrap, 95%. Limits stated up front: small task set, wide intervals.
 
+## Persistence
+
+I did not use LangGraph's SQLite checkpointer. The state is plain JSON, and an approval has to be
+tied to the exact pending call, so a small `RunStore` (stdlib `sqlite3`) is clearer and has no
+extra dependency. Each node's result is saved, `Agent.resume(run_id)` continues a cut-off run,
+and `approve_run` / `reject_run` answer a waiting one, even from a new process.
+
 ## Gmail setup (local only)
 
-Needs a Google Cloud project, Gmail API enabled, a desktop OAuth client, and you as a test user. In testing mode the login expires about every 7 days. `credentials.json` and `token.json` are git-ignored and never shared. The public demo has no Gmail connection: drafts are simulated on screen.
+Needs a Google Cloud project, Gmail API enabled, a desktop OAuth client, and you as a test user. Run `uv run python -m scripts.gmail_login` once. In testing mode the login expires about every 7 days. Google has no drafts-only scope: `gmail.compose` is the narrowest, and it can also send. The safety comes from the code having no send call (a test checks this), not from the permission. `credentials.json` and `token.json` are git-ignored and never shared. The public demo has no Gmail connection: drafts are simulated on screen.
 
 ## Run it
 
@@ -117,7 +124,8 @@ Two choices to revisit:
 |---|---|
 | M1 Tools and schemas | **Done in code, 25 tests.** Matching, job search and parsing, drafting, grounding check, approval, simulated Gmail drafts, tracker, registry. Not run on the real API |
 | M2 Agent loop and state | **Done in code, 16 more tests.** LangGraph plan/act loop, shelf of named objects (the model names `$resume`, `$job:id`, never copies them), 15 step limit, token budget, retries with waits, pause for approval, approve or reject then continue. Not run on the real API |
-| M3 to M11 | Not started |
+| M3 Checkpoints, approval, Gmail drafts | **Done in code, 8 more tests.** Every step saved to SQLite (`data/runs.db`); a run continues after a crash or restart; a run waiting for approval can be approved later. Real Gmail draft store written and tested with a fake Gmail client. **Not tried against real Gmail** (needs your Google Cloud setup) |
+| M4 to M11 | Not started |
 
 ## Out of scope
 

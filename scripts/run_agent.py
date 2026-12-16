@@ -4,7 +4,8 @@ uv run python -m scripts.run_agent "Find the best job for me and write an applic
 uv run python -m scripts.run_agent "..." --resume data/samples/jane_doe.json --max-steps 12
 
 When a tool needs approval the script shows the exact content and asks. Nothing is sent: the
-only Gmail action is saving a draft, and in M2 that is a simulated, in-memory store.
+only Gmail action is saving a draft. Drafts are simulated unless you pass --gmail.
+Every step is saved in data/runs.db, so a run can be continued with --resume-run.
 """
 
 import argparse
@@ -15,6 +16,7 @@ from pathlib import Path
 from dotenv import load_dotenv
 
 from backend.app.agent.graph import DONE, NEEDS_APPROVAL, Agent
+from backend.app.agent.runs import RunStore
 from backend.app.core.llm import GroqJson
 from backend.app.schemas.application import Draft
 from backend.app.schemas.resume import Resume
@@ -38,9 +40,11 @@ def show(state: dict, shown: int) -> int:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Run the apply-agent on a goal.")
-    parser.add_argument("goal")
+    parser.add_argument("goal", nargs="?", default="")
     parser.add_argument("--resume", default=str(ROOT / "data" / "samples" / "jane_doe.json"))
     parser.add_argument("--max-steps", type=int, default=15)
+    parser.add_argument("--resume-run", help="continue a saved run by its id (goal is ignored)")
+    parser.add_argument("--gmail", action="store_true", help="save drafts to real Gmail drafts")
     args = parser.parse_args()
 
     load_dotenv(ROOT / ".env")
@@ -51,10 +55,25 @@ def main() -> int:
 
     llm = GroqJson()
     store = SimulatedDrafts()
+
+    if args.gmail:
+        from backend.app.tools.gmail_real import GmailDrafts, build_service
+
+        store = GmailDrafts(build_service(ROOT / "credentials.json", ROOT / "token.json"))
+
     registry = build_registry(llm, store, Tracker(), load_jobs())
-    agent = Agent(llm, registry, max_steps=args.max_steps)
+    runs = RunStore(ROOT / "data" / "runs.db")
+    agent = Agent(llm, registry, max_steps=args.max_steps, runs=runs)
     resume = Resume.model_validate_json(Path(args.resume).read_text("utf-8"))
-    state = agent.run(args.goal, {"resume": resume.model_dump()})
+    if args.resume_run:
+        state = agent.resume(args.resume_run)
+    elif args.goal:
+        state = agent.run(args.goal, {"resume": resume.model_dump()})
+    else:
+        print("Give a goal, or --resume-run RUN_ID.")
+        return 2
+
+    print(f"Run id: {state['run_id']}  (continue later with --resume-run {state['run_id']})")
     shown = show(state, 0)
 
     while state["status"] == NEEDS_APPROVAL:
@@ -92,7 +111,7 @@ def main() -> int:
     if state["answer"]:
         print(f"\n{state['answer']}")
 
-    if store.drafts:
+    if getattr(store, "drafts", None):
         print(f"\n{len(store.drafts)} simulated draft(s) saved. Nothing was sent.")
 
     return 0 if state["status"] == DONE else 1
