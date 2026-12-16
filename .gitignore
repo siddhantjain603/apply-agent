@@ -14,3 +14,4 @@ client_secret*.json
 *.sqlite
 *.sqlite3
 data/applications.json
+data/runs.db

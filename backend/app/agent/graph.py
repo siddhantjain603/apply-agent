@@ -6,12 +6,14 @@ yes, or something fails. Every step is recorded in `steps` (the trace).
 
 import json
 import time
+import uuid
 from collections.abc import Callable
 from typing import Any, TypedDict
 
 from langgraph.graph import END, StateGraph
 
 from backend.app.agent.planner import PlannerError, build_user, decide
+from backend.app.agent.runs import RunStore
 from backend.app.agent.workspace import UnknownRef, describe, resolve, store, summarize
 from backend.app.core.interfaces import JsonLLM
 from backend.app.schemas.application import Approval
@@ -27,6 +29,7 @@ RUNNING, DONE, NEEDS_APPROVAL, STEP_LIMIT, OUT_OF_BUDGET, FAILED = (
 
 
 class State(TypedDict):
+    run_id: str
     goal: str
     shelf: dict
     steps: list[dict]
@@ -39,8 +42,9 @@ class State(TypedDict):
     pending: dict | None  # a tool call waiting for a human
 
 
-def new_state(goal: str, shelf: dict) -> State:
+def new_state(goal: str, shelf: dict, run_id: str = "") -> State:
     return State(
+        run_id=run_id or uuid.uuid4().hex[:12],
         goal=goal, shelf=dict(shelf), steps=[], step_count=0, tokens=0, status=RUNNING,
         answer="", error="", decision=None, pending=None,
     )  # fmt: skip
@@ -54,15 +58,34 @@ class Agent:
         max_steps: int = MAX_STEPS,
         token_budget: int = TOKEN_BUDGET,
         sleep: Callable[[float], None] = time.sleep,
+        runs: RunStore | None = None,
     ) -> None:
-        self.llm, self.registry = llm, registry
+        self.llm, self.registry, self.runs = llm, registry, runs
         self.max_steps, self.token_budget, self.sleep = max_steps, token_budget, sleep
         self.graph = self._build()
 
     # public
 
-    def run(self, goal: str, shelf: dict) -> State:
-        return self.graph.invoke(new_state(goal, shelf), self._config())
+    def run(self, goal: str, shelf: dict, run_id: str = "") -> State:
+        state = new_state(goal, shelf, run_id)
+        self._save(state)
+
+        return self.graph.invoke(state, self._config())
+
+    def resume(self, run_id: str) -> State:
+        """Continue a saved run. One that is waiting for a human is returned as it is."""
+        state = self._load(run_id)
+
+        if state["status"] != RUNNING:
+            return state
+
+        return self.graph.invoke({**state, "decision": None}, self._config())
+
+    def approve_run(self, run_id: str, approval: Approval) -> State:
+        return self.approve(self._load(run_id), approval)
+
+    def reject_run(self, run_id: str, reason: str = "") -> State:
+        return self.reject(self._load(run_id), reason)
 
     def approve(self, state: State, approval: Approval) -> State:
         """A human said yes to the pending call. Run it with the approval, then go on."""
@@ -80,8 +103,8 @@ class Agent:
 
     def _build(self):
         graph = StateGraph(State)
-        graph.add_node("plan", self._plan)
-        graph.add_node("act", self._act)
+        graph.add_node("plan", self._saving(self._plan))
+        graph.add_node("act", self._saving(self._act))
         graph.set_entry_point("plan")
         graph.add_conditional_edges(
             "plan", self._after_plan, {"act": "act", "plan": "plan", "end": END}
@@ -90,6 +113,29 @@ class Agent:
                                     {"plan": "plan", "end": END})  # fmt: skip
 
         return graph.compile()
+
+    def _saving(self, node):
+        """Run a node, then write the new state to the run store."""
+
+        def run(state: State) -> dict[str, Any]:
+            update = node(state)
+            self._save({**state, **update})
+
+            return update
+
+        return run
+
+    def _save(self, state: dict) -> None:
+        if self.runs is not None:
+            self.runs.save(state["run_id"], state)
+
+    def _load(self, run_id: str) -> State:
+        state = self.runs.load(run_id) if self.runs is not None else None
+
+        if state is None:
+            raise KeyError(f"no saved run '{run_id}'")
+
+        return state
 
     def _after_plan(self, state: State) -> str:
         if state["status"] != RUNNING:
