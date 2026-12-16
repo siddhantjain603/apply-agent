@@ -2,7 +2,7 @@
 
 An agent that helps with job applications and **never sends an email**. You give it a resume and a few job descriptions. It tells you where you fit, what is missing, and writes the application mail into your Gmail **Drafts**. Only you can press Send.
 
-> Status: M1 (tools) written and tested with fake models. No agent yet. Versions: **v1** one agent, **v2** multi-agent, compared on the same tasks.
+> Status: M1 (tools) and M2 (agent loop) written and tested with fake models. Not run on the real API yet. Versions: **v1** one agent, **v2** multi-agent, compared on the same tasks.
 
 Related projects: [semantic-cache-assistant](https://github.com/siddhantjain603/semantic-cache-assistant) (P1), [hybrid-rag-assistant](https://github.com/siddhantjain603/hybrid-rag-assistant) (P2), [resume-guard](https://github.com/siddhantjain603/resume-guard) (P3, the resume parser this project reuses).
 
@@ -90,7 +90,15 @@ uv sync
 uv run pytest
 ```
 
-M1 has no command line yet. The tools are Python functions with a registry (`backend/app/tools/registry.py`):
+Try the agent (needs `GROQ_API_KEY` in `.env`):
+
+```powershell
+uv run python -m scripts.run_agent "Find the best job for me and write an application mail"
+```
+
+It prints each step, asks you before any approval tool runs, and saves drafts only in memory.
+
+The tools are Python functions with a registry. The tools are Python functions with a registry (`backend/app/tools/registry.py`):
 an agent gives a tool name and JSON arguments, the registry checks them, and returns a result that
 never raises. Tools that need a human yes (`create_gmail_draft`, `save_application`) are refused
 unless the application passes an approval for that exact content. Editing a draft after approval
@@ -108,7 +116,8 @@ Two choices to revisit:
 | Milestone | State |
 |---|---|
 | M1 Tools and schemas | **Done in code, 25 tests.** Matching, job search and parsing, drafting, grounding check, approval, simulated Gmail drafts, tracker, registry. Not run on the real API |
-| M2 to M11 | Not started |
+| M2 Agent loop and state | **Done in code, 16 more tests.** LangGraph plan/act loop, shelf of named objects (the model names `$resume`, `$job:id`, never copies them), 15 step limit, token budget, retries with waits, pause for approval, approve or reject then continue. Not run on the real API |
+| M3 to M11 | Not started |
 
 ## Out of scope
 
