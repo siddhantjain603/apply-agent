@@ -97,7 +97,13 @@ uv sync
 uv run pytest
 ```
 
-Try the agent (needs `GROQ_API_KEY` in `.env`):
+The page (demo mode needs no key):
+
+```powershell
+uv run streamlit run frontend/app.py
+```
+
+Try the agent in the terminal (needs `GROQ_API_KEY` in `.env`):
 
 ```powershell
 uv run python -m scripts.run_agent "Find the best job for me and write an application mail"
@@ -126,7 +132,8 @@ Two choices to revisit:
 | M2 Agent loop and state | **Done in code, 16 more tests.** LangGraph plan/act loop, shelf of named objects (the model names `$resume`, `$job:id`, never copies them), 15 step limit, token budget, retries with waits, pause for approval, approve or reject then continue. Not run on the real API |
 | M3 Checkpoints, approval, Gmail drafts | **Done in code, 8 more tests.** Every step saved to SQLite (`data/runs.db`); a run continues after a crash or restart; a run waiting for approval can be approved later. Real Gmail draft store written and tested with a fake Gmail client. **Not tried against real Gmail** (needs your Google Cloud setup) |
 | M4 Limits, errors, guardrails | **Done in code, 7 more tests.** Job descriptions go through the P3 injection guard (copied) before any model reads them; a block means no model call. Step limit, token budget, retries and tool-failure handling come from M2. A test shows that even a planner that is fully fooled by an injected job text cannot save a draft, because the draft tool needs a human approval and the recipient is shown. The guard has the limits listed in resume-guard's threat model |
-| M5 to M11 | Not started |
+| M5 Live trace UI | **Done in code, 9 more tests.** Streamlit page (`frontend/app.py`): goal box, steps appear one by one with tool, result, time and detail, status and token estimate, an approval form (the recipient is typed by you, a claims check is shown, Approve or Reject). A scripted demo mode needs no key and uses no quota. Not deployed, not run with the real model |
+| M6 to M11 | Not started |
 
 ## Out of scope
 

@@ -72,6 +72,13 @@ class Agent:
 
         return self.graph.invoke(state, self._config())
 
+    def stream(self, goal: str, shelf: dict, run_id: str = ""):
+        """Like run(), but yields the whole state after every node, so a page can show progress."""
+        state = new_state(goal, shelf, run_id)
+        self._save(state)
+
+        yield from self.graph.stream(state, self._config(), stream_mode="values")
+
     def resume(self, run_id: str) -> State:
         """Continue a saved run. One that is waiting for a human is returned as it is."""
         state = self._load(run_id)
