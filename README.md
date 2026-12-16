@@ -1,0 +1,96 @@
+# apply-agent
+
+An agent that helps with job applications and **never sends an email**. You give it a resume and a few job descriptions. It tells you where you fit, what is missing, and writes the application mail into your Gmail **Drafts**. Only you can press Send.
+
+> Status: plan only. Nothing is built yet. Versions: **v1** one agent, **v2** multi-agent, compared on the same tasks.
+
+Related projects: [semantic-cache-assistant](https://github.com/siddhantjain603/semantic-cache-assistant) (P1), [hybrid-rag-assistant](https://github.com/siddhantjain603/hybrid-rag-assistant) (P2), [resume-guard](https://github.com/siddhantjain603/resume-guard) (P3, the resume parser this project reuses).
+
+------------------------------------------------------------------------
+
+## What it does
+
+1. Parses the resume and each job description with the P3 guardrails (job text is untrusted too).
+2. Ranks the jobs with a fit score and reasons.
+3. Lists skill gaps, each with evidence from the resume.
+4. Writes a tailored mail and cover letter.
+5. Checks the drafts for claims the resume does not support.
+6. Waits for your approval, then saves the mail to Gmail Drafts.
+7. Shows a live trace: which agent, which tool, how long, how many tokens.
+8. Can pause and resume with checkpoints.
+
+``` mermaid
+flowchart TD
+    U[User] --> P{Planner LLM}
+    P -- tool call --> T[Validate and run tool]
+    T --> P
+    P -- needs approval --> H[Human approval]
+    H -- approve --> D[Gmail Drafts]
+    H -- edit --> P
+    P -- done or step limit --> R[Answer]
+```
+
+## Design decisions
+
+- **Draft only.** The code calls `users.drafts.create` and nothing else. No send tool exists, so no prompt can make the system send mail. A test fails if a send call appears anywhere.
+- **Least privilege.** Each tool and agent gets only what it needs. Only the approval step can reach Gmail.
+- **Plain code where no judgement is needed.** Scoring and saving are ordinary functions, not agent calls.
+- **Limits.** At most 15 steps and a token budget per session, with backoff on rate limits.
+- **Untrusted input.** Job descriptions can contain instructions (indirect injection). They go through the P3 guard.
+- **No invented experience.** A Reviewer step rejects claims that are not in the resume.
+- **Honest comparison.** v2 is only claimed better where the numbers show it.
+
+## Versions
+
+| Version | What it is |
+|---|---|
+| v1.0.0 | One planner LLM in a loop with tools: `parse_resume`, `parse_job`, `search_jobs`, `match_skills`, `draft_email`, `check_grounding`, `create_gmail_draft` (approval), `save_application` (approval) |
+| v2.0.0 | Supervisor with specialists: Resume Analyst, Job Researcher, Match Analyst, Application Writer, Reviewer, Interview Coach. Writer and Reviewer loop at most 2 rounds |
+
+v2 extras, in order: resume bullet suggestions linked to source lines, interview questions and a 2-week plan, application tracker, follow-up draft, saved preferences, report export.
+
+## Milestones
+
+Each milestone ends with something that can be run and tested.
+
+| # | Milestone | Done when |
+|---|---|---|
+| M1 | Tools and schemas | Each tool works and is tested without any agent |
+| M2 | Agent loop and state | A two-tool task completes |
+| M3 | Checkpoints, approval, Gmail drafts | A paused run resumes. An approved mail appears in Drafts |
+| M4 | Limits, errors, guardrails | Tool failure and injected job text tests pass |
+| M5 | Live trace UI | Steps appear as they happen |
+| M6 | Evaluation | One command writes the report |
+| M7 | Tests, deploy, docs | CI is green, the app is public, tag `v1.0.0` |
+| M8 | Supervisor and specialists | A full resume-to-match run completes |
+| M9 | Writer and Reviewer loop | An invented claim is caught |
+| M10 | Extra features | Each has tests |
+| M11 | v1 against v2 on the same tasks | The report shows where each is better. Tag `v2.0.0` |
+
+## Evaluation plan
+
+About 30 scripted tasks, each with an expected end state. Tune on dev tasks, run test once.
+
+- Task success rate, routing accuracy, tool and argument accuracy.
+- Unsupported claims in drafts, with and without the Reviewer.
+- Steps per task and loop rate.
+- **Emails sent by the system. Target: 0.**
+- Success under tool failure and injected job text.
+- Latency and tokens per task, v1 against v2.
+- Intervals: seeded bootstrap, 95%. Limits stated up front: small task set, wide intervals.
+
+## Gmail setup (local only)
+
+Needs a Google Cloud project, Gmail API enabled, a desktop OAuth client, and you as a test user. In testing mode the login expires about every 7 days. `credentials.json` and `token.json` are git-ignored and never shared. The public demo has no Gmail connection: drafts are simulated on screen.
+
+## Out of scope
+
+Sending mail from code, reading the inbox, scraping job sites, auto-applying, inventing experience, real people's data.
+
+## Stack
+
+Python 3.13, `uv`, Pydantic, LangGraph (SQLite checkpointer), `pytest`, `ruff`, GitHub Actions, Streamlit. LLMs on free tiers: Groq `openai/gpt-oss-120b`, Gemini as backup.
+
+## License
+
+MIT, see [LICENSE](LICENSE).

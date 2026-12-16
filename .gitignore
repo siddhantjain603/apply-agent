@@ -1,0 +1,16 @@
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+.cache/
+.env
+.env.*
+!.env.example
+*.pyc
+results/*_partial.*
+credentials.json
+token.json
+client_secret*.json
+*.sqlite
+*.sqlite3
+data/applications.json
