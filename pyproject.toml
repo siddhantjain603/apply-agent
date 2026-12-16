@@ -25,6 +25,9 @@ target-version = "py313"
 [tool.ruff.lint]
 select = ["E", "F", "I"]
 
+[tool.ruff.lint.per-file-ignores]
+"backend/app/evaluation/tasks.py" = ["E501"]  # tasks are written as compact tables
+
 [tool.ruff.format]
 quote-style = "double"
 indent-style = "space"
