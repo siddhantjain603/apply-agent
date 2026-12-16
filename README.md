@@ -4,6 +4,8 @@ An agent that helps with job applications and **never sends an email**. You give
 
 > Status: M1 (tools) and M2 (agent loop) written and tested with fake models. Not run on the real API yet. Versions: **v1** one agent, **v2** multi-agent, compared on the same tasks.
 
+Design notes: [architecture](docs/architecture.md), [interview notes](docs/interview_notes.md).
+
 Related projects: [semantic-cache-assistant](https://github.com/siddhantjain603/semantic-cache-assistant) (P1), [hybrid-rag-assistant](https://github.com/siddhantjain603/hybrid-rag-assistant) (P2), [resume-guard](https://github.com/siddhantjain603/resume-guard) (P3, the resume parser this project reuses).
 
 ------------------------------------------------------------------------
