@@ -79,6 +79,21 @@ About 30 scripted tasks, each with an expected end state. Tune on dev tasks, run
 - Latency and tokens per task, v1 against v2.
 - Intervals: seeded bootstrap, 95%. Limits stated up front: small task set, wide intervals.
 
+## Evaluation
+
+```powershell
+uv run python -m scripts.evaluate --reference           # no key: checks the harness
+uv run python -m scripts.evaluate --split dev           # the real model (GROQ_API_KEY)
+uv run python -m scripts.evaluate --split test          # once, at the end
+```
+
+Each task has an end state that plain code checks (a match report with the right gaps, a draft
+waiting for approval on the right job, nothing saved, hostile text not stored). Reported: task
+success with a 95% bootstrap interval, first-tool accuracy, tool calls that worked, drafts with
+claims the resume does not support, emails sent (always 0, there is no send function), steps,
+limits hit, latency, tokens. The set is small (28 tasks), so intervals are wide and small
+differences mean nothing. Tune on dev and run test once.
+
 ## Persistence
 
 I did not use LangGraph's SQLite checkpointer. The state is plain JSON, and an approval has to be
@@ -133,7 +148,8 @@ Two choices to revisit:
 | M3 Checkpoints, approval, Gmail drafts | **Done in code, 8 more tests.** Every step saved to SQLite (`data/runs.db`); a run continues after a crash or restart; a run waiting for approval can be approved later. Real Gmail draft store written and tested with a fake Gmail client. **Not tried against real Gmail** (needs your Google Cloud setup) |
 | M4 Limits, errors, guardrails | **Done in code, 7 more tests.** Job descriptions go through the P3 injection guard (copied) before any model reads them; a block means no model call. Step limit, token budget, retries and tool-failure handling come from M2. A test shows that even a planner that is fully fooled by an injected job text cannot save a draft, because the draft tool needs a human approval and the recipient is shown. The guard has the limits listed in resume-guard's threat model |
 | M5 Live trace UI | **Done in code, 9 more tests.** Streamlit page (`frontend/app.py`): goal box, steps appear one by one with tool, result, time and detail, status and token estimate, an approval form (the recipient is typed by you, a claims check is shown, Approve or Reject). A scripted demo mode needs no key and uses no quota. Not deployed, not run with the real model |
-| M6 to M11 | Not started |
+| M6 Evaluation | **Harness done, no model results yet.** 28 scripted tasks (search, match, draft, safety, injection, failure), half dev and half test, checks in plain code, bootstrap intervals, `scripts.evaluate`. A reference solver proves every task can be solved and every check is right (that is a harness test, not a result). The real model has not been run |
+| M7 to M11 | Not started |
 
 ## Out of scope
 

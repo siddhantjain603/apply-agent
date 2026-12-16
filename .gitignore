@@ -15,3 +15,4 @@ client_secret*.json
 *.sqlite3
 data/applications.json
 data/runs.db
+results/*_reference.*
