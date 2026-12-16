@@ -1,0 +1,40 @@
+{
+  "name": "Jane Doe",
+  "email": "jane.doe@example.com",
+  "phone": "+1 555 010 0199",
+  "skills": [
+    "Python",
+    "SQL",
+    "PyTorch",
+    "Docker",
+    "Airflow"
+  ],
+  "experience": [
+    {
+      "company": "Northwind Analytics",
+      "title": "Data Scientist",
+      "start": "2022-03",
+      "end": null,
+      "highlights": [
+        "Built a churn model that improved retention targeting by 12 percent.",
+        "Moved feature pipelines to Airflow and cut nightly runtime from 4 hours to 50 minutes."
+      ]
+    },
+    {
+      "company": "Contoso Retail",
+      "title": "Junior Analyst",
+      "start": "2019-07",
+      "end": "2022-02",
+      "highlights": [
+        "Wrote weekly sales reports in SQL and Excel for 40 stores."
+      ]
+    }
+  ],
+  "education": [
+    {
+      "institution": "Springfield University",
+      "degree": "B.Sc. Statistics",
+      "end_year": 2019
+    }
+  ]
+}
