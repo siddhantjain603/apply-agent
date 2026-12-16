@@ -2,7 +2,7 @@
 
 An agent that helps with job applications and **never sends an email**. You give it a resume and a few job descriptions. It tells you where you fit, what is missing, and writes the application mail into your Gmail **Drafts**. Only you can press Send.
 
-> Status: plan only. Nothing is built yet. Versions: **v1** one agent, **v2** multi-agent, compared on the same tasks.
+> Status: M1 (tools) written and tested with fake models. No agent yet. Versions: **v1** one agent, **v2** multi-agent, compared on the same tasks.
 
 Related projects: [semantic-cache-assistant](https://github.com/siddhantjain603/semantic-cache-assistant) (P1), [hybrid-rag-assistant](https://github.com/siddhantjain603/hybrid-rag-assistant) (P2), [resume-guard](https://github.com/siddhantjain603/resume-guard) (P3, the resume parser this project reuses).
 
@@ -82,6 +82,33 @@ About 30 scripted tasks, each with an expected end state. Tune on dev tasks, run
 ## Gmail setup (local only)
 
 Needs a Google Cloud project, Gmail API enabled, a desktop OAuth client, and you as a test user. In testing mode the login expires about every 7 days. `credentials.json` and `token.json` are git-ignored and never shared. The public demo has no Gmail connection: drafts are simulated on screen.
+
+## Run it
+
+```powershell
+uv sync
+uv run pytest
+```
+
+M1 has no command line yet. The tools are Python functions with a registry (`backend/app/tools/registry.py`):
+an agent gives a tool name and JSON arguments, the registry checks them, and returns a result that
+never raises. Tools that need a human yes (`create_gmail_draft`, `save_application`) are refused
+unless the application passes an approval for that exact content. Editing a draft after approval
+voids the approval. Jobs come from `data/jobs/jobs.json` (made up).
+
+Two choices to revisit:
+
+- `backend/app/schemas/resume.py` is a copy of the P3 schema, because resume-guard is an
+  application and not an installable package. It is replaced by an import once that is decided.
+- `search_jobs` is a plain word-overlap ranking. P2's hybrid retrieval can replace it behind the same
+  function.
+
+## Status
+
+| Milestone | State |
+|---|---|
+| M1 Tools and schemas | **Done in code, 25 tests.** Matching, job search and parsing, drafting, grounding check, approval, simulated Gmail drafts, tracker, registry. Not run on the real API |
+| M2 to M11 | Not started |
 
 ## Out of scope
 

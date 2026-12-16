@@ -1,0 +1,8 @@
+[
+  {"id": "job-001", "title": "Data Scientist", "company": "Northwind Analytics", "location": "Remote", "required_skills": ["Python", "SQL", "PyTorch"], "nice_skills": ["Airflow", "Docker"], "summary": "Build churn and demand models for retail clients and ship them to production."},
+  {"id": "job-002", "title": "Backend Engineer", "company": "Fabrikam Systems", "location": "Pune", "required_skills": ["Python", "FastAPI", "PostgreSQL"], "nice_skills": ["Docker", "Redis", "Kubernetes"], "summary": "Own the payments API. Design services, write tests and improve reliability."},
+  {"id": "job-003", "title": "ML Engineer", "company": "Globex Labs", "location": "Bengaluru", "required_skills": ["Python", "PyTorch", "Docker", "Kubernetes"], "nice_skills": ["Spark", "Terraform"], "summary": "Deploy and monitor machine learning services at scale."},
+  {"id": "job-004", "title": "Data Analyst", "company": "Contoso Retail", "location": "Remote", "required_skills": ["SQL", "Excel"], "nice_skills": ["Python", "Tableau"], "summary": "Weekly reporting and ad hoc analysis for store operations."},
+  {"id": "job-005", "title": "Platform Engineer", "company": "Hooli Cloud", "location": "Hyderabad", "required_skills": ["Kubernetes", "Terraform", "AWS"], "nice_skills": ["Go", "Linux"], "summary": "Run the internal developer platform and cloud infrastructure."},
+  {"id": "job-006", "title": "Generative AI Engineer", "company": "Initech Software", "location": "Gurugram", "required_skills": ["Python", "LangChain", "RAG"], "nice_skills": ["Azure", "FastAPI", "Docker"], "summary": "Build retrieval augmented generation and agent features for enterprise customers."}
+]
