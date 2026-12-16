@@ -4,6 +4,7 @@ import json
 import re
 from pathlib import Path
 
+from backend.app.core.injection import check_resume_text
 from backend.app.core.interfaces import JsonLLM
 from backend.app.schemas.application import JobPosting, ParsedJob
 from backend.app.tools.matching import normalize
@@ -45,16 +46,29 @@ def search_jobs(query: str, jobs: list[JobPosting], top_k: int = 5) -> list[JobP
     return [job for points, job in ranked if points > 0][:top_k]
 
 
+class JobTextBlocked(Exception):
+    """The job description holds instructions aimed at an AI. It is not sent to the model."""
+
+
 def parse_job(text: str, llm: JsonLLM, job_id: str) -> tuple[JobPosting, list[str]]:
     """A job description to a JobPosting, and a list of problems found.
 
     Every skill must appear in the text. A skill the model made up is dropped and reported.
+    The text goes through the injection guard first: a block stops here with no model call,
+    and a flag is reported in the issues.
     """
+    guard = check_resume_text(text)
+
+    if guard.verdict == "block":
+        raise JobTextBlocked("injection guard blocked this text: " + "; ".join(guard.reasons))
+
     reply, _ = llm.generate_json(
         PARSE_SYSTEM, f"<job>\n{text}\n</job>", ParsedJob.model_json_schema()
     )
     parsed = ParsedJob.model_validate_json(reply)
-    issues: list[str] = []
+    issues: list[str] = (
+        [f"guard flagged this text: {'; '.join(guard.reasons)}"] if guard.verdict == "flag" else []
+    )
     compact = re.sub(r"[\W_]+", "", text.lower())
 
     def keep(skills: list[str]) -> list[str]:
