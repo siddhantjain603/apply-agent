@@ -30,9 +30,8 @@ ROOT = Path(__file__).resolve().parents[1]
 def show(state: dict, shown: int) -> int:
     for step in state["steps"][shown:]:
         mark = "ok " if step["ok"] else "ERR"
-        print(
-            f"[{step['step']:>2}] {mark} {step['tool'] or 'finish':<18} {step['ms']:>5} ms  {step['text'][:160]}"
-        )
+        name = step["tool"] or "finish"
+        print(f"[{step['step']:>2}] {mark} {name:<18} {step['ms']:>5} ms  {step['text'][:160]}")
 
     return len(state["steps"])
 
