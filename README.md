@@ -125,7 +125,8 @@ Two choices to revisit:
 | M1 Tools and schemas | **Done in code, 25 tests.** Matching, job search and parsing, drafting, grounding check, approval, simulated Gmail drafts, tracker, registry. Not run on the real API |
 | M2 Agent loop and state | **Done in code, 16 more tests.** LangGraph plan/act loop, shelf of named objects (the model names `$resume`, `$job:id`, never copies them), 15 step limit, token budget, retries with waits, pause for approval, approve or reject then continue. Not run on the real API |
 | M3 Checkpoints, approval, Gmail drafts | **Done in code, 8 more tests.** Every step saved to SQLite (`data/runs.db`); a run continues after a crash or restart; a run waiting for approval can be approved later. Real Gmail draft store written and tested with a fake Gmail client. **Not tried against real Gmail** (needs your Google Cloud setup) |
-| M4 to M11 | Not started |
+| M4 Limits, errors, guardrails | **Done in code, 7 more tests.** Job descriptions go through the P3 injection guard (copied) before any model reads them; a block means no model call. Step limit, token budget, retries and tool-failure handling come from M2. A test shows that even a planner that is fully fooled by an injected job text cannot save a draft, because the draft tool needs a human approval and the recipient is shown. The guard has the limits listed in resume-guard's threat model |
+| M5 to M11 | Not started |
 
 ## Out of scope
 
